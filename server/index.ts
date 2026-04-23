@@ -34,9 +34,20 @@ function isValidInstagramUrl(url: string): boolean {
 
 const urlBody = t.Object({ url: t.String() });
 
-// Common yt-dlp flags for YouTube requests
-const ytBase = ["yt-dlp", "--js-runtimes", "bun", "--no-playlist"];
-const ytExtractorArgs = ["--extractor-args", "youtube:player_client=web_creator,mediaconnect"];
+// Write YouTube cookies file from env var if available
+const COOKIES_PATH = "/tmp/yt-cookies.txt";
+if (Bun.env.YT_COOKIES) {
+    await Bun.write(COOKIES_PATH, Bun.env.YT_COOKIES);
+    console.log("YouTube cookies loaded from YT_COOKIES env var");
+}
+
+// Common yt-dlp flags
+const ytBase = [
+    "yt-dlp",
+    "--js-runtimes", "bun",
+    "--no-playlist",
+    ...(Bun.env.YT_COOKIES ? ["--cookies", COOKIES_PATH] : []),
+];
 
 const app = new Elysia()
     .use(cors({ exposeHeaders: ["Content-Disposition"] }))
@@ -55,7 +66,7 @@ const app = new Elysia()
                 }
 
                 const proc = Bun.spawn(
-                    [...ytBase, ...ytExtractorArgs, "--dump-json", url],
+                    [...ytBase, "--dump-json", url],
                     { stdout: "pipe", stderr: "pipe" },
                 );
 
@@ -100,7 +111,7 @@ const app = new Elysia()
 
                 // Get title first
                 const infoProc = Bun.spawn(
-                    [...ytBase, ...ytExtractorArgs, "--print", "title", url],
+                    [...ytBase, "--print", "title", url],
                     { stdout: "pipe", stderr: "pipe" },
                 );
                 const title = (
@@ -117,7 +128,6 @@ const app = new Elysia()
                 const proc = Bun.spawn(
                     [
                         ...ytBase,
-                        ...ytExtractorArgs,
                         "-f",
                         "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
                         "--merge-output-format",
@@ -158,7 +168,7 @@ const app = new Elysia()
 
                 // Get title first
                 const infoProc = Bun.spawn(
-                    [...ytBase, ...ytExtractorArgs, "--print", "title", url],
+                    [...ytBase, "--print", "title", url],
                     { stdout: "pipe", stderr: "pipe" },
                 );
                 const title = (
@@ -175,7 +185,6 @@ const app = new Elysia()
                 const proc = Bun.spawn(
                     [
                         ...ytBase,
-                        ...ytExtractorArgs,
                         "-f",
                         "bestaudio",
                         "-o",
