@@ -133,7 +133,7 @@ function getInitialTheme(): Theme {
         : "dark";
 }
 
-type Platform = "youtube" | "instagram";
+type Platform = "youtube";
 
 function App() {
     const [theme, setTheme] = useState<Theme>(getInitialTheme);
@@ -161,9 +161,7 @@ function App() {
         setStatus({ type: "fetching" });
         setInfo(null);
         try {
-            const endpoint = videoUrl.includes("instagram.com")
-                ? "/api/instagram/info"
-                : "/api/info";
+            const endpoint = "/api/info";
             const res = await fetch(`${API_BASE}${endpoint}`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -184,10 +182,7 @@ function App() {
     const handlePaste = useCallback(
         (e: React.ClipboardEvent<HTMLInputElement>) => {
             const pasted = e.clipboardData.getData("text");
-            if (pasted && pasted.includes("instagram.com")) {
-                setPlatform("instagram");
-                setTimeout(() => fetchInfo(pasted), 50);
-            } else if (
+            if (
                 pasted &&
                 (pasted.includes("youtube.com") || pasted.includes("youtu.be"))
             ) {
@@ -215,10 +210,7 @@ function App() {
         setStatus({ type: "downloading", format: label });
 
         try {
-            const downloadUrl =
-                platform === "instagram"
-                    ? `${API_BASE}/api/instagram/download`
-                    : `${API_BASE}/api/download/${format}`;
+            const downloadUrl = `${API_BASE}/api/download/${format}`;
             const res = await fetch(downloadUrl, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -288,30 +280,17 @@ function App() {
                         >
                             YouTube
                         </button>
-                        <button
-                            className={`platform-tab ${platform === "instagram" ? "platform-tab--active" : ""}`}
-                            onClick={() => switchPlatform("instagram")}
-                            disabled={isLoading}
-                        >
-                            Instagram
-                        </button>
                     </div>
 
                     <div className="input-wrapper">
                         <span className="section-label">
-                            {platform === "instagram"
-                                ? "reel url"
-                                : "video url"}
+                            video url
                         </span>
                         <div className="input-row">
                             <input
                                 type="text"
                                 className="url-input"
-                                placeholder={
-                                    platform === "instagram"
-                                        ? "https://instagram.com/reel/..."
-                                        : "https://youtube.com/watch?v=..."
-                                }
+                                placeholder="https://youtube.com/watch?v=..."
                                 value={url}
                                 onChange={handleInputChange}
                                 onPaste={handlePaste}
@@ -360,41 +339,28 @@ function App() {
                     )}
 
                     <div className="actions">
-                        {platform === "instagram" ? (
+                        <div className="actions-row">
                             <button
-                                className="dl-btn dl-btn--video dl-btn--full"
+                                className="dl-btn dl-btn--video"
                                 onClick={() => download("video")}
                                 disabled={!url.trim() || isLoading}
                             >
                                 <span className="dl-btn-icon">
                                     <VideoIcon />
                                 </span>
-                                Download Reel
+                                MP4
                             </button>
-                        ) : (
-                            <div className="actions-row">
-                                <button
-                                    className="dl-btn dl-btn--video"
-                                    onClick={() => download("video")}
-                                    disabled={!url.trim() || isLoading}
-                                >
-                                    <span className="dl-btn-icon">
-                                        <VideoIcon />
-                                    </span>
-                                    MP4
-                                </button>
-                                <button
-                                    className="dl-btn dl-btn--audio"
-                                    onClick={() => download("audio")}
-                                    disabled={!url.trim() || isLoading}
-                                >
-                                    <span className="dl-btn-icon">
-                                        <AudioIcon />
-                                    </span>
-                                    Audio
-                                </button>
-                            </div>
-                        )}
+                            <button
+                                className="dl-btn dl-btn--audio"
+                                onClick={() => download("audio")}
+                                disabled={!url.trim() || isLoading}
+                            >
+                                <span className="dl-btn-icon">
+                                    <AudioIcon />
+                                </span>
+                                Audio
+                            </button>
+                        </div>
                     </div>
 
                     {status.type === "fetching" && (

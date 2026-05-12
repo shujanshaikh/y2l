@@ -17,21 +17,6 @@ function isValidYouTubeUrl(url: string): boolean {
     }
 }
 
-// Validate Instagram URL
-function isValidInstagramUrl(url: string): boolean {
-    try {
-        const u = new URL(url);
-        return (
-            (u.hostname === "instagram.com" ||
-                u.hostname === "www.instagram.com") &&
-            (u.pathname.startsWith("/reel/") || u.pathname.startsWith("/p/")) &&
-            url.length < 200
-        );
-    } catch {
-        return false;
-    }
-}
-
 const urlBody = t.Object({ url: t.String() });
 
 // Write YouTube cookies file from env var if available
@@ -204,107 +189,6 @@ const app = new Elysia()
                 console.error("Download audio error:", err.message);
                 set.status = 500;
                 return { error: "Failed to download audio" };
-            }
-        },
-        { body: urlBody },
-    )
-
-    // Get Instagram reel info
-    .post(
-        "/api/instagram/info",
-        async ({ body, set }) => {
-            try {
-                const { url } = body;
-
-                if (!url || !isValidInstagramUrl(url)) {
-                    set.status = 400;
-                    return { error: "Invalid Instagram URL" };
-                }
-
-                const proc = Bun.spawn(
-                    [...ytBase, "--dump-json", url],
-                    { stdout: "pipe", stderr: "pipe" },
-                );
-
-                const output = await new Response(proc.stdout).text();
-                const exitCode = await proc.exited;
-
-                if (exitCode !== 0) {
-                    const errText = await new Response(proc.stderr).text();
-                    console.error("yt-dlp instagram info error:", errText);
-                    set.status = 500;
-                    return { error: "Failed to fetch reel info" };
-                }
-
-                const data = JSON.parse(output);
-
-                return {
-                    title:
-                        data.title ??
-                        data.description?.slice(0, 100) ??
-                        "Instagram Reel",
-                    duration: data.duration ?? 0,
-                    thumbnail: data.thumbnail ?? "",
-                    author: data.uploader ?? data.channel ?? "",
-                };
-            } catch (err: any) {
-                console.error("Instagram info error:", err.message);
-                set.status = 500;
-                return { error: "Failed to fetch reel info" };
-            }
-        },
-        { body: urlBody },
-    )
-
-    // Download Instagram reel as MP4
-    .post(
-        "/api/instagram/download",
-        async ({ body, set }) => {
-            try {
-                const { url } = body;
-
-                if (!url || !isValidInstagramUrl(url)) {
-                    set.status = 400;
-                    return { error: "Invalid Instagram URL" };
-                }
-
-                // Get title first
-                const infoProc = Bun.spawn(
-                    [...ytBase, "--print", "title", url],
-                    { stdout: "pipe", stderr: "pipe" },
-                );
-                const title = (
-                    await new Response(infoProc.stdout).text()
-                ).trim();
-                await infoProc.exited;
-
-                const safeName = (title || "reel")
-                    .replace(/[^\w\s-]/g, "")
-                    .trim()
-                    .slice(0, 100);
-
-                const proc = Bun.spawn(
-                    [
-                        ...ytBase,
-                        "-f",
-                        "best[ext=mp4]/best",
-                        "-o",
-                        "-",
-                        url,
-                    ],
-                    { stdout: "pipe", stderr: "pipe" },
-                );
-
-                return new Response(proc.stdout as ReadableStream, {
-                    headers: {
-                        "Content-Type": "video/mp4",
-                        "Content-Disposition": `attachment; filename="${encodeURIComponent(safeName)}.mp4"`,
-                    },
-                });
-            } catch (err: any) {
-                console.error("Instagram download error:", err.message);
-                set.status = 500;
-                return { error: "Failed to download reel" };
             }
         },
         { body: urlBody },
