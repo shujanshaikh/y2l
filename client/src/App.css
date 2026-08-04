@@ -406,6 +406,39 @@
   font-family: var(--font-mono);
 }
 
+/* ── Quality Picker ── */
+.quality-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.quality-select {
+  width: 100%;
+  padding: 0.75rem 2.5rem 0.75rem 0.875rem;
+  appearance: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.25s var(--ease-out), background 0.25s var(--ease-out);
+}
+
+.quality-select:hover:not(:disabled),
+.quality-select:focus {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.quality-select:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 /* ── Download Actions ── */
 .actions {
   display: flex;

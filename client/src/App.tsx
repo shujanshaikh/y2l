@@ -3,11 +3,19 @@ import "./App.css";
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
+interface VideoFormat {
+    id: string;
+    height: number;
+    fps: number | null;
+    estimatedSize: number | null;
+}
+
 interface VideoInfo {
     title: string;
     duration: number;
     thumbnail: string;
     author: string;
+    formats?: VideoFormat[];
 }
 
 type Status =
@@ -24,6 +32,14 @@ function formatDuration(seconds: number): string {
     if (h > 0)
         return `${h}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
     return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+function formatFileSize(bytes: number | null): string | null {
+    if (!bytes || bytes <= 0) return null;
+    const units = ["B", "KB", "MB", "GB"];
+    const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+    const value = bytes / 1024 ** index;
+    return `${value >= 10 || index === 0 ? Math.round(value) : value.toFixed(1)} ${units[index]}`;
 }
 
 function ArrowIcon() {
@@ -140,6 +156,7 @@ function App() {
     const [platform, setPlatform] = useState<Platform>("youtube");
     const [url, setUrl] = useState("");
     const [info, setInfo] = useState<VideoInfo | null>(null);
+    const [selectedFormatId, setSelectedFormatId] = useState("best");
     const [status, setStatus] = useState<Status>({ type: "idle" });
 
     useEffect(() => {
@@ -154,12 +171,14 @@ function App() {
         setPlatform(p);
         setUrl("");
         setInfo(null);
+        setSelectedFormatId("best");
         setStatus({ type: "idle" });
     };
 
     const fetchInfo = useCallback(async (videoUrl: string) => {
         setStatus({ type: "fetching" });
         setInfo(null);
+        setSelectedFormatId("best");
         try {
             const endpoint = videoUrl.includes("instagram.com")
                 ? "/api/instagram/info"
@@ -222,7 +241,16 @@ function App() {
             const res = await fetch(downloadUrl, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ url: url.trim() }),
+                body: JSON.stringify(
+                    format === "video" && platform === "youtube"
+                        ? {
+                            url: url.trim(),
+                            ...(selectedFormatId !== "best" && {
+                                formatId: selectedFormatId,
+                            }),
+                        }
+                        : { url: url.trim() },
+                ),
             });
 
             if (!res.ok) {
@@ -357,6 +385,32 @@ function App() {
                                 </div>
                             </div>
                         </>
+                    )}
+
+                    {platform === "youtube" && info && (
+                        <div className="quality-picker">
+                            <label className="section-label" htmlFor="quality">
+                                video quality
+                            </label>
+                            <select
+                                id="quality"
+                                className="quality-select"
+                                value={selectedFormatId}
+                                onChange={(event) => setSelectedFormatId(event.target.value)}
+                                disabled={isLoading}
+                            >
+                                <option value="best">Best available</option>
+                                {info.formats?.map((format) => {
+                                    const size = formatFileSize(format.estimatedSize);
+                                    return (
+                                        <option key={format.id} value={format.id}>
+                                            {format.height}p{format.fps ? ` ${format.fps}fps` : ""}
+                                            {size ? ` - ~${size}` : ""}
+                                        </option>
+                                    );
+                                })}
+                            </select>
+                        </div>
                     )}
 
                     <div className="actions">

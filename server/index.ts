@@ -33,6 +33,44 @@ function isValidInstagramUrl(url: string): boolean {
 }
 
 const urlBody = t.Object({ url: t.String() });
+const videoDownloadBody = t.Object({
+    url: t.String(),
+    formatId: t.Optional(t.String()),
+});
+
+function getVideoFormats(formats: any[]): Array<{
+    id: string;
+    height: number;
+    fps: number | null;
+    estimatedSize: number | null;
+}> {
+    const formatsByHeight = new Map<number, any>();
+
+    for (const format of formats) {
+        if (!format.format_id || !format.vcodec || format.vcodec === "none" || !format.height) {
+            continue;
+        }
+
+        const existing = formatsByHeight.get(format.height);
+        if (
+            !existing ||
+            (format.fps ?? 0) > (existing.fps ?? 0) ||
+            ((format.fps ?? 0) === (existing.fps ?? 0) &&
+                (format.tbr ?? 0) > (existing.tbr ?? 0))
+        ) {
+            formatsByHeight.set(format.height, format);
+        }
+    }
+
+    return [...formatsByHeight.values()]
+        .sort((a, b) => b.height - a.height)
+        .map((format) => ({
+            id: format.format_id,
+            height: format.height,
+            fps: format.fps ?? null,
+            estimatedSize: format.filesize ?? format.filesize_approx ?? null,
+        }));
+}
 
 // Write YouTube cookies file from env var if available
 const COOKIES_PATH = "/tmp/yt-cookies.txt";
@@ -87,6 +125,7 @@ const app = new Elysia()
                     duration: data.duration ?? 0,
                     thumbnail: data.thumbnail ?? "",
                     author: data.uploader ?? data.channel ?? "",
+                    formats: getVideoFormats(data.formats ?? []),
                 };
             } catch (err: any) {
                 console.error("Info error:", err.message);
@@ -102,7 +141,7 @@ const app = new Elysia()
         "/api/download/video",
         async ({ body, set }) => {
             try {
-                const { url } = body;
+                const { url, formatId } = body;
 
                 if (!url || !isValidYouTubeUrl(url)) {
                     set.status = 400;
@@ -124,12 +163,17 @@ const app = new Elysia()
                     .trim()
                     .slice(0, 100);
 
+                const selectedFormat =
+                    formatId && /^[A-Za-z0-9._-]+$/.test(formatId)
+                        ? `${formatId}+bestaudio/best`
+                        : "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best";
+
                 // Stream video to stdout
                 const proc = Bun.spawn(
                     [
                         ...ytBase,
                         "-f",
-                        "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+                        selectedFormat,
                         "--merge-output-format",
                         "mp4",
                         "-o",
@@ -151,7 +195,7 @@ const app = new Elysia()
                 return { error: "Failed to download video" };
             }
         },
-        { body: urlBody },
+        { body: videoDownloadBody },
     )
 
     // Download audio
