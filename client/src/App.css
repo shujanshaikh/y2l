@@ -72,11 +72,15 @@
 .logo-2,
 .logo-d {
   font-family: var(--font-display);
-  font-size: 4.5rem;
+  font-size: clamp(2.25rem, 7vw, 4.5rem);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.06em;
   transition: color 0.3s ease;
+}
+
+.logo-d {
+  letter-spacing: -0.075em;
 }
 
 .logo-y {
@@ -616,8 +620,21 @@
 
 /* ── Responsive ── */
 @media (max-width: 520px) {
+  .app {
+    gap: 2rem;
+  }
+
+  .logo {
+    max-width: 100%;
+  }
+
   .logo-y, .logo-2, .logo-d {
-    font-size: 3.25rem;
+    font-size: clamp(1.8rem, 10vw, 2.75rem);
+  }
+
+  .tagline {
+    text-align: center;
+    line-height: 1.7;
   }
 
   .card-inner {

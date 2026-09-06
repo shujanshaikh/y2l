@@ -267,14 +267,14 @@ function App() {
             </button>
 
             <header className="header">
-                <div className="logo">
+                <h1 className="logo" aria-label="y2downloadddddd">
                     <span className="logo-y">y</span>
                     <span className="logo-2">2</span>
-                    <span className="logo-d">l</span>
-                </div>
+                    <span className="logo-d">downloadddddd</span>
+                </h1>
                 <p className="tagline">
-                    youtube <span className="tagline-dot">/</span> to{" "}
-                    <span className="tagline-dot">/</span> local
+                    youtube <span className="tagline-dot">/</span> instagram
+                    <span className="tagline-dot">/</span> to local
                 </p>
             </header>
 
